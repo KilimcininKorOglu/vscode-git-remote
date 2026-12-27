@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { findShownRemote, GitRepository, RemoteInfo, RemoteManager } from './remoteManager';
+import { toWebUrl } from './remoteUrl';
 import { StatusBarManager } from './statusBar';
 
 let remoteManager: RemoteManager;
@@ -63,6 +64,15 @@ async function copyUrl({ remote }: ShownRemote): Promise<void> {
   vscode.window.showInformationMessage(`Copied ${remote.url}`);
 }
 
+async function openInBrowser({ remote }: ShownRemote): Promise<void> {
+  const webUrl = toWebUrl(remote.url);
+  if (webUrl) {
+    await vscode.env.openExternal(vscode.Uri.parse(webUrl));
+  } else {
+    vscode.window.showWarningMessage(`This remote has no web page: ${remote.url}`);
+  }
+}
+
 interface MenuItem extends vscode.QuickPickItem {
   readonly run?: () => Promise<void>;
 }
@@ -76,6 +86,7 @@ async function showMenu(shown: ShownRemote): Promise<void> {
   const actionItems: MenuItem[] = [
     { label: 'Actions', kind: vscode.QuickPickItemKind.Separator },
     { label: '$(copy) Copy URL', run: () => copyUrl(shown) },
+    { label: '$(link-external) Open in Browser', run: () => openInBrowser(shown) },
   ];
 
   const selected = await vscode.window.showQuickPick([...remoteItems, ...actionItems], {
@@ -92,7 +103,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   context.subscriptions.push(
     vscode.commands.registerCommand('gitRemote.selectRemote', () => withShownRemote(showMenu)),
-    vscode.commands.registerCommand('gitRemote.copyUrl', () => withShownRemote(copyUrl))
+    vscode.commands.registerCommand('gitRemote.copyUrl', () => withShownRemote(copyUrl)),
+    vscode.commands.registerCommand('gitRemote.openInBrowser', () =>
+      withShownRemote(openInBrowser)
+    )
   );
 
   context.subscriptions.push(

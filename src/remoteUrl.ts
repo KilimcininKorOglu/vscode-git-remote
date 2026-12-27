@@ -6,6 +6,28 @@ function parseUrl(url: string): URL | undefined {
   }
 }
 
+/** Matches user@host:path and host.name:path, but not a Windows path such as C:/git. */
+const scpForm = /^(?:[^@/\\]+@([^:/\\@]+)|([^:/\\@]*\.[^:/\\@]*)):(?!\/\/)\/*([^\\]+)$/;
+
+/** The https or http page of the repository, or undefined when the remote has none. */
+export function toWebUrl(url: string): string | undefined {
+  const [, userHost, plainHost, path] = scpForm.exec(url) ?? [];
+  const parsed = parseUrl(path ? `https://${userHost ?? plainHost}/${path}` : url);
+  if (!parsed?.hostname) {
+    return undefined;
+  }
+
+  const page = parsed.pathname.replace(/\/+$/, '').replace(/\.git$/, '');
+  if (/^https?:$/.test(parsed.protocol)) {
+    return `${parsed.protocol}//${parsed.host}${page}`;
+  }
+  // The port of an ssh or git URL is not the one of the web server.
+  if (/^(ssh|git|git\+ssh|ssh\+git):$/.test(parsed.protocol)) {
+    return `https://${parsed.hostname}${page}`;
+  }
+  return undefined;
+}
+
 /** Removes the user and password of a URL. An ssh URL keeps its user, which is no secret. */
 export function hideCredentials(url: string): string {
   const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(url)?.[0];

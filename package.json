@@ -30,6 +30,10 @@
       {
         "command": "gitRemote.copyUrl",
         "title": "Git Remote: Copy URL"
+      },
+      {
+        "command": "gitRemote.openInBrowser",
+        "title": "Git Remote: Open in Browser"
       }
     ]
   },
