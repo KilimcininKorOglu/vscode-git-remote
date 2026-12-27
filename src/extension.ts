@@ -9,7 +9,11 @@ let latestRestore = 0;
 
 function refreshStatusBar(): void {
   const repo = remoteManager.getRepository();
-  statusBarManager.update(repo ? remoteManager.getRemotes(repo) : [], selectedRemoteName);
+  if (repo) {
+    statusBarManager.update(remoteManager.getRemotes(repo), selectedRemoteName);
+  } else {
+    statusBarManager.hide();
+  }
 }
 
 /** Loads the saved selection of the current repository and shows it. */

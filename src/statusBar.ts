@@ -9,10 +9,15 @@ export class StatusBarManager implements vscode.Disposable {
       vscode.StatusBarAlignment.Left,
       100
     );
-    this.statusBarItem.show();
+  }
+
+  hide(): void {
+    this.statusBarItem.hide();
   }
 
   update(remotes: RemoteInfo[], selectedRemoteName: string | undefined): void {
+    this.statusBarItem.show();
+
     if (remotes.length === 0) {
       this.statusBarItem.text = '$(warning) No Remote';
       this.statusBarItem.tooltip = 'No git remote configured';
