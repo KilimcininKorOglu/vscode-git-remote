@@ -15,6 +15,7 @@ export interface GitRepository {
     readonly onDidChange: vscode.Event<void>;
   };
   getConfigs(): Promise<{ key: string; value: string }[]>;
+  getGlobalConfig(key: string): Promise<string>;
 }
 
 interface GitApi {
@@ -147,7 +148,22 @@ export class RemoteManager implements vscode.Disposable {
     return this.gitApi.git.path;
   }
 
+  /** The push default in effect: the value of the repository, else the global one. */
   async getPushDefault(repo: GitRepository): Promise<string | undefined> {
+    return (await this.getSavedPushDefault(repo)) ?? (await this.getGlobalPushDefault(repo));
+  }
+
+  private async getGlobalPushDefault(repo: GitRepository): Promise<string | undefined> {
+    try {
+      return (await repo.getGlobalConfig('remote.pushDefault')) || undefined;
+    } catch {
+      // VS Code 1.85 rejects when the key is missing. Later versions return ''.
+      return undefined;
+    }
+  }
+
+  /** The value in the config file of the repository. */
+  async getSavedPushDefault(repo: GitRepository): Promise<string | undefined> {
     // getConfig() of VS Code 1.85 rejects when the key is missing. The list has lower case keys,
     // and git uses the last value of a key.
     const configs = await repo.getConfigs();
