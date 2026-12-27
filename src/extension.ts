@@ -29,8 +29,8 @@ async function saveSelection(repo: GitRepository, remoteName: string): Promise<v
   try {
     await remoteManager.setPushDefault(repo, remoteName);
     vscode.window.showInformationMessage(`Default push remote set to '${remoteName}'.`);
-  } catch {
-    vscode.window.showErrorMessage('Failed to set default push remote.');
+  } catch (error) {
+    vscode.window.showErrorMessage(`Failed to set default push remote. ${error}`);
   }
   await restoreSelection();
 }

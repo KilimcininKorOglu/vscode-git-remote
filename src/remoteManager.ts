@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { replaceConfig } from './gitConfig';
 
 interface GitRemoteSource {
   readonly name: string;
@@ -13,10 +14,10 @@ export interface GitRepository {
     readonly onDidChange: vscode.Event<void>;
   };
   getConfig(key: string): Promise<string>;
-  setConfig(key: string, value: string): Promise<string>;
 }
 
 interface GitApi {
+  readonly git: { readonly path: string };
   readonly repositories: GitRepository[];
   readonly onDidOpenRepository: vscode.Event<GitRepository>;
   readonly onDidCloseRepository: vscode.Event<GitRepository>;
@@ -86,7 +87,14 @@ export class RemoteManager implements vscode.Disposable {
   }
 
   async setPushDefault(repo: GitRepository, remoteName: string): Promise<void> {
-    await repo.setConfig('remote.pushDefault', remoteName);
+    await replaceConfig(this.gitPath(), repo.rootUri.fsPath, 'remote.pushDefault', remoteName);
+  }
+
+  private gitPath(): string {
+    if (!this.gitApi) {
+      throw new Error('Git is not available.');
+    }
+    return this.gitApi.git.path;
   }
 
   async getPushDefault(repo: GitRepository): Promise<string | undefined> {
