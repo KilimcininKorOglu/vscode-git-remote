@@ -1,5 +1,7 @@
-src/
-node_modules/
-tsconfig.json
-*.ts
-.gitignore
+# Ignore everything, then list what ships. A new internal file stays out by default.
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!dist/extension.js
