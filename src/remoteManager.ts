@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { replaceConfig } from './gitConfig';
+import { hideCredentials } from './remoteUrl';
 
 interface GitRemoteSource {
   readonly name: string;
@@ -25,6 +26,7 @@ interface GitApi {
 
 export interface RemoteInfo {
   readonly name: string;
+  /** Without credentials, so every consumer can show it. */
   readonly url: string;
 }
 
@@ -109,7 +111,7 @@ export class RemoteManager implements vscode.Disposable {
       .filter((remote) => remote.fetchUrl || remote.pushUrl)
       .map((remote) => ({
         name: remote.name,
-        url: remote.fetchUrl || remote.pushUrl || '',
+        url: hideCredentials(remote.fetchUrl || remote.pushUrl || ''),
       }));
   }
 
