@@ -33,7 +33,9 @@ async function restoreSelection(): Promise<void> {
 async function saveSelection(repo: GitRepository, remoteName: string): Promise<void> {
   try {
     await remoteManager.setPushDefault(repo, remoteName);
-    vscode.window.showInformationMessage(`Default push remote set to '${remoteName}'.`);
+    vscode.window.showInformationMessage(
+      `'git push' in the terminal now uses '${remoteName}'. The Push button of VS Code still uses the upstream of the branch.`
+    );
   } catch (error) {
     vscode.window.showErrorMessage(`Failed to set default push remote. ${error}`);
   }

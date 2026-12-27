@@ -6,25 +6,37 @@ A Visual Studio Code extension that displays the current git remote URL in the s
 
 ## Features
 
-- Displays the full git remote URL in the status bar with a globe icon
-- Shows a warning indicator when no remote is configured
-- Supports multiple remotes with a quick pick selector
-- Sets `remote.pushDefault` when a remote is selected, making it the default for `git push`
+- Displays the git remote URL in the status bar with a globe icon, without the user and password it can contain
+- Follows the repository of the active file when several repositories are open
+- Shows a warning indicator when a repository has no remote, and nothing when no repository is open
+- Sets `remote.pushDefault` when a remote is selected, making it the default for `git push` in the terminal
+- Copies the URL or opens the web page of the remote
 - Automatically updates when git remotes change
 
 ## Usage
 
-Once installed, the extension activates automatically and shows the remote URL in the status bar.
+Once installed, the extension activates automatically and shows the remote URL in the status bar. Click it to open a menu with the remotes and the actions. The tooltip shows the whole URL, and the push URL when it differs.
 
-- **Single remote**: The remote URL is displayed directly
-- **Multiple remotes**: Click the status bar item to select which remote to display and set as the default push remote
-- **No remote**: A "No Remote" warning is shown
+### What the selection changes
+
+The selection is saved as `remote.pushDefault` in the config file of the repository. It applies to `git push` in the terminal. The Push button of VS Code does not read this value: it pushes a branch that has an upstream to that upstream.
+
+Without a saved selection, the extension shows the `remote.pushDefault` of your global git config, or else the first remote.
 
 ## Commands
 
-| Command                     | Description                                                      |
-|:----------------------------|:-----------------------------------------------------------------|
-| `Git Remote: Select Remote` | Choose which remote URL to display (when multiple remotes exist) |
+| Command                                 | Description                                      |
+|:----------------------------------------|:-------------------------------------------------|
+| `Git Remote: Select Remote`             | Open the menu with the remotes and the actions   |
+| `Git Remote: Copy URL`                  | Copy the shown URL without its user and password |
+| `Git Remote: Open in Browser`           | Open the web page of the remote                  |
+| `Git Remote: Reset Default Push Remote` | Remove the saved selection from the repository   |
+
+## Settings
+
+| Setting               | Values          | Description                                                         |
+|:----------------------|:----------------|:--------------------------------------------------------------------|
+| `gitRemote.urlFormat` | `full`, `short` | Show the whole URL (default) or only its path, such as `owner/repo` |
 
 ## Requirements
 
