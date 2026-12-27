@@ -4,6 +4,10 @@
   "description": "Displays the git remote URL in the status bar",
   "version": "1.0.0",
   "publisher": "KilimcininKorOglu",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KilimcininKorOglu/vscode-git-remote.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
