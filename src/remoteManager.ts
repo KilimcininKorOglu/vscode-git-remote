@@ -7,6 +7,7 @@ interface GitRemoteSource {
 }
 
 interface GitRepository {
+  readonly rootUri: vscode.Uri;
   readonly state: {
     readonly remotes: GitRemoteSource[];
     readonly onDidChange: vscode.Event<void>;
@@ -29,6 +30,8 @@ export interface RemoteInfo {
 export class RemoteManager implements vscode.Disposable {
   private gitApi: GitApi | undefined;
   private disposables: vscode.Disposable[] = [];
+  /** Keyed by root URI, because the git API returns a new repository object at every access. */
+  private readonly repositoryWatchers = new Map<string, vscode.Disposable>();
   private readonly onDidChangeRemotesEmitter = new vscode.EventEmitter<void>();
   readonly onDidChangeRemotes = this.onDidChangeRemotesEmitter.event;
   private readonly onDidChangeRepositoriesEmitter = new vscode.EventEmitter<void>();
@@ -55,18 +58,26 @@ export class RemoteManager implements vscode.Disposable {
         this.watchRepository(repo);
         this.onDidChangeRepositoriesEmitter.fire();
       }),
-      this.gitApi.onDidCloseRepository(() => {
+      this.gitApi.onDidCloseRepository((repo) => {
+        this.unwatchRepository(repo);
         this.onDidChangeRepositoriesEmitter.fire();
       })
     );
   }
 
   private watchRepository(repo: GitRepository): void {
-    this.disposables.push(
+    this.repositoryWatchers.set(
+      repo.rootUri.toString(),
       repo.state.onDidChange(() => {
         this.onDidChangeRemotesEmitter.fire();
       })
     );
+  }
+
+  private unwatchRepository(repo: GitRepository): void {
+    const key = repo.rootUri.toString();
+    this.repositoryWatchers.get(key)?.dispose();
+    this.repositoryWatchers.delete(key);
   }
 
   async setPushDefault(remoteName: string): Promise<void> {
@@ -102,6 +113,8 @@ export class RemoteManager implements vscode.Disposable {
   dispose(): void {
     this.onDidChangeRemotesEmitter.dispose();
     this.onDidChangeRepositoriesEmitter.dispose();
+    this.repositoryWatchers.forEach((watcher) => watcher.dispose());
+    this.repositoryWatchers.clear();
     this.disposables.forEach((d) => d.dispose());
     this.disposables = [];
   }
