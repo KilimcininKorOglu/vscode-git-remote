@@ -48,9 +48,7 @@ export class RemoteManager implements vscode.Disposable {
 
     this.gitApi = gitExtension.exports.getAPI(1);
 
-    if (this.gitApi.repositories.length > 0) {
-      this.watchRepository(this.gitApi.repositories[0]);
-    }
+    this.gitApi.repositories.forEach((repo) => this.watchRepository(repo));
 
     this.disposables.push(
       this.gitApi.onDidOpenRepository((repo) => {
