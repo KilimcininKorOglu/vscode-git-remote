@@ -28,6 +28,12 @@ export function toWebUrl(url: string): string | undefined {
   return undefined;
 }
 
+/** The path of the repository on its server, such as owner/repo. Other URLs stay as they are. */
+export function toShortUrl(url: string): string {
+  const webUrl = toWebUrl(url);
+  return (webUrl && new URL(webUrl).pathname.slice(1)) || url;
+}
+
 /** Removes the user and password of a URL. An ssh URL keeps its user, which is no secret. */
 export function hideCredentials(url: string): string {
   const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(url)?.[0];

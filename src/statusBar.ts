@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { findShownRemote, RemoteInfo } from './remoteManager';
+import { toShortUrl } from './remoteUrl';
 
 export class StatusBarManager implements vscode.Disposable {
   private readonly statusBarItem: vscode.StatusBarItem;
@@ -26,7 +27,9 @@ export class StatusBarManager implements vscode.Disposable {
       return;
     }
 
-    this.statusBarItem.text = `$(globe) ${remote.url}`;
+    const format = vscode.workspace.getConfiguration('gitRemote').get<string>('urlFormat');
+    const shownUrl = format === 'short' ? toShortUrl(remote.url) : remote.url;
+    this.statusBarItem.text = `$(globe) ${shownUrl}`;
     this.statusBarItem.tooltip = `Remote: ${remote.name}\n${remote.url}`;
     if (remote.pushUrl !== remote.url) {
       this.statusBarItem.tooltip += `\nPush: ${remote.pushUrl}`;

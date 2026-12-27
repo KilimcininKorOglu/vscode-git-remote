@@ -127,6 +127,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   );
 
   context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('gitRemote')) {
+        refreshStatusBar();
+      }
+    }),
     remoteManager.onDidChangeRemotes(() => refreshStatusBar()),
     remoteManager.onDidChangeRepositories(() => restoreSelection())
   );

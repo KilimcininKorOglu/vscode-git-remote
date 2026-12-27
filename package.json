@@ -22,6 +22,24 @@
   ],
   "main": "./dist/extension.js",
   "contributes": {
+    "configuration": {
+      "title": "Git Remote URL",
+      "properties": {
+        "gitRemote.urlFormat": {
+          "type": "string",
+          "enum": [
+            "full",
+            "short"
+          ],
+          "enumDescriptions": [
+            "The whole URL, such as https://github.com/owner/repo.git",
+            "Only the path on the server, such as owner/repo"
+          ],
+          "default": "full",
+          "description": "How the status bar shows the remote URL. The tooltip always shows the whole URL."
+        }
+      }
+    },
     "commands": [
       {
         "command": "gitRemote.selectRemote",
