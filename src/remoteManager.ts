@@ -24,6 +24,13 @@ interface GitApi {
   readonly onDidCloseRepository: vscode.Event<GitRepository>;
 }
 
+interface GitExtension {
+  readonly enabled: boolean;
+  /** Fires once at most, when git becomes available. */
+  readonly onDidChangeEnablement: vscode.Event<boolean>;
+  getAPI(version: 1): GitApi;
+}
+
 export interface RemoteInfo {
   readonly name: string;
   /** Without credentials, so every consumer can show it. */
@@ -42,7 +49,7 @@ export class RemoteManager implements vscode.Disposable {
   readonly onDidChangeRepositories = this.onDidChangeRepositoriesEmitter.event;
 
   async initialize(): Promise<void> {
-    const gitExtension = vscode.extensions.getExtension<{ getAPI(version: number): GitApi }>('vscode.git');
+    const gitExtension = vscode.extensions.getExtension<GitExtension>('vscode.git');
 
     if (!gitExtension) {
       return;
@@ -52,16 +59,34 @@ export class RemoteManager implements vscode.Disposable {
       await gitExtension.activate();
     }
 
-    this.gitApi = gitExtension.exports.getAPI(1);
+    const git = gitExtension.exports;
+    if (git.enabled) {
+      this.connect(git.getAPI(1));
+      return;
+    }
 
-    this.gitApi.repositories.forEach((repo) => this.watchRepository(repo));
+    // getAPI() throws while git is disabled or not installed.
+    this.disposables.push(
+      git.onDidChangeEnablement(async () => {
+        // The event fires before the API is complete, so wait for the code that fired it.
+        await Promise.resolve();
+        this.connect(git.getAPI(1));
+        this.onDidChangeRepositoriesEmitter.fire();
+      })
+    );
+  }
+
+  private connect(gitApi: GitApi): void {
+    this.gitApi = gitApi;
+
+    gitApi.repositories.forEach((repo) => this.watchRepository(repo));
 
     this.disposables.push(
-      this.gitApi.onDidOpenRepository((repo) => {
+      gitApi.onDidOpenRepository((repo) => {
         this.watchRepository(repo);
         this.onDidChangeRepositoriesEmitter.fire();
       }),
-      this.gitApi.onDidCloseRepository((repo) => {
+      gitApi.onDidCloseRepository((repo) => {
         this.unwatchRepository(repo);
         this.onDidChangeRepositoriesEmitter.fire();
       })
