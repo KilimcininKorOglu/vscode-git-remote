@@ -35,8 +35,9 @@ interface GitExtension {
 
 export interface RemoteInfo {
   readonly name: string;
-  /** Without credentials, so every consumer can show it. */
+  /** The fetch URL. Both URLs are without credentials, so every consumer can show them. */
   readonly url: string;
+  readonly pushUrl: string;
 }
 
 export class RemoteManager implements vscode.Disposable {
@@ -176,6 +177,7 @@ export class RemoteManager implements vscode.Disposable {
       .map((remote) => ({
         name: remote.name,
         url: hideCredentials(remote.fetchUrl || remote.pushUrl || ''),
+        pushUrl: hideCredentials(remote.pushUrl || remote.fetchUrl || ''),
       }));
   }
 

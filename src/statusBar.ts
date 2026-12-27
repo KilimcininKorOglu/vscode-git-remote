@@ -33,6 +33,9 @@ export class StatusBarManager implements vscode.Disposable {
 
     this.statusBarItem.text = `$(globe) ${remote.url}`;
     this.statusBarItem.tooltip = `Remote: ${remote.name}\n${remote.url}`;
+    if (remote.pushUrl !== remote.url) {
+      this.statusBarItem.tooltip += `\nPush: ${remote.pushUrl}`;
+    }
 
     if (remotes.length > 1) {
       this.statusBarItem.command = 'gitRemote.selectRemote';
