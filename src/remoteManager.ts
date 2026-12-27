@@ -13,7 +13,7 @@ export interface GitRepository {
     readonly remotes: GitRemoteSource[];
     readonly onDidChange: vscode.Event<void>;
   };
-  getConfig(key: string): Promise<string>;
+  getConfigs(): Promise<{ key: string; value: string }[]>;
 }
 
 interface GitApi {
@@ -98,8 +98,10 @@ export class RemoteManager implements vscode.Disposable {
   }
 
   async getPushDefault(repo: GitRepository): Promise<string | undefined> {
-    const value = await repo.getConfig('remote.pushDefault');
-    return value || undefined;
+    // getConfig() of VS Code 1.85 rejects when the key is missing. The list has lower case keys,
+    // and git uses the last value of a key.
+    const configs = await repo.getConfigs();
+    return configs.filter(({ key }) => key === 'remote.pushdefault').at(-1)?.value || undefined;
   }
 
   getRemotes(repo: GitRepository): RemoteInfo[] {
