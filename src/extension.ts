@@ -11,6 +11,12 @@ function refreshStatusBar(): void {
   statusBarManager.update(remotes, selectedRemoteName);
 }
 
+/** Loads the saved selection of the current repository and shows it. */
+async function restoreSelection(): Promise<void> {
+  selectedRemoteName = await remoteManager.getPushDefault();
+  refreshStatusBar();
+}
+
 async function selectRemote(): Promise<void> {
   const remotes = remoteManager.getRemotes();
 
@@ -54,12 +60,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   );
 
   context.subscriptions.push(
-    remoteManager.onDidChangeRemotes(() => refreshStatusBar())
+    remoteManager.onDidChangeRemotes(() => refreshStatusBar()),
+    remoteManager.onDidChangeRepositories(() => restoreSelection())
   );
 
   await remoteManager.initialize();
-  selectedRemoteName = await remoteManager.getPushDefault();
-  refreshStatusBar();
+  await restoreSelection();
 }
 
 export function deactivate(): void {

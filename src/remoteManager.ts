@@ -31,6 +31,9 @@ export class RemoteManager implements vscode.Disposable {
   private disposables: vscode.Disposable[] = [];
   private readonly onDidChangeRemotesEmitter = new vscode.EventEmitter<void>();
   readonly onDidChangeRemotes = this.onDidChangeRemotesEmitter.event;
+  private readonly onDidChangeRepositoriesEmitter = new vscode.EventEmitter<void>();
+  /** Fires after a repository opens or closes, because repositories[0] can then be another one. */
+  readonly onDidChangeRepositories = this.onDidChangeRepositoriesEmitter.event;
 
   async initialize(): Promise<void> {
     const gitExtension = vscode.extensions.getExtension<{ getAPI(version: number): GitApi }>('vscode.git');
@@ -52,10 +55,10 @@ export class RemoteManager implements vscode.Disposable {
     this.disposables.push(
       this.gitApi.onDidOpenRepository((repo) => {
         this.watchRepository(repo);
-        this.onDidChangeRemotesEmitter.fire();
+        this.onDidChangeRepositoriesEmitter.fire();
       }),
       this.gitApi.onDidCloseRepository(() => {
-        this.onDidChangeRemotesEmitter.fire();
+        this.onDidChangeRepositoriesEmitter.fire();
       })
     );
   }
@@ -100,6 +103,7 @@ export class RemoteManager implements vscode.Disposable {
 
   dispose(): void {
     this.onDidChangeRemotesEmitter.dispose();
+    this.onDidChangeRepositoriesEmitter.dispose();
     this.disposables.forEach((d) => d.dispose());
     this.disposables = [];
   }
