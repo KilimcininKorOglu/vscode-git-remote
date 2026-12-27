@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activateWith, settle } from './activateExtension';
+import { activateWith, eventually } from './activateExtension';
 import { closeRepository, FakeRepository, statusBarItem } from './fakeVscode';
 
 test('follows remote changes of a repository that was second at startup', async () => {
@@ -8,7 +8,7 @@ test('follows remote changes of a repository that was second at startup', async 
   const second = new FakeRepository('/b', { origin: 'https://example.com/b.git' });
   await activateWith(first, second);
   closeRepository(first);
-  await settle();
+  await eventually(() => assert.equal(statusBarItem.text, '$(globe) https://example.com/b.git'));
   second.remotes = [{ name: 'origin', fetchUrl: 'https://example.com/moved.git' }];
   second.stateChanged.fire();
   assert.equal(statusBarItem.text, '$(globe) https://example.com/moved.git');
