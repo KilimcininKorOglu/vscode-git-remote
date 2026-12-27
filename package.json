@@ -34,6 +34,10 @@
       {
         "command": "gitRemote.openInBrowser",
         "title": "Git Remote: Open in Browser"
+      },
+      {
+        "command": "gitRemote.resetRemote",
+        "title": "Git Remote: Reset Default Push Remote"
       }
     ]
   },

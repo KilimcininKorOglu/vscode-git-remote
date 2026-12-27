@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { replaceConfig } from './gitConfig';
+import { removeConfig, replaceConfig } from './gitConfig';
 import { hideCredentials } from './remoteUrl';
 
 interface GitRemoteSource {
@@ -148,6 +148,10 @@ export class RemoteManager implements vscode.Disposable {
 
   async setPushDefault(repo: GitRepository, remoteName: string): Promise<void> {
     await replaceConfig(this.gitPath(), repo.rootUri.fsPath, 'remote.pushDefault', remoteName);
+  }
+
+  async removePushDefault(repo: GitRepository): Promise<void> {
+    await removeConfig(this.gitPath(), repo.rootUri.fsPath, 'remote.pushDefault');
   }
 
   private gitPath(): string {

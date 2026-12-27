@@ -40,6 +40,21 @@ async function saveSelection(repo: GitRepository, remoteName: string): Promise<v
   await restoreSelection();
 }
 
+async function resetSelection({ repo }: ShownRemote): Promise<void> {
+  if (!(await remoteManager.getSavedPushDefault(repo))) {
+    vscode.window.showInformationMessage('This repository has no default push remote to reset.');
+    return;
+  }
+
+  try {
+    await remoteManager.removePushDefault(repo);
+    vscode.window.showInformationMessage('Default push remote reset.');
+  } catch (error) {
+    vscode.window.showErrorMessage(`Failed to reset default push remote. ${error}`);
+  }
+  await restoreSelection();
+}
+
 interface ShownRemote {
   readonly repo: GitRepository;
   readonly remotes: RemoteInfo[];
@@ -87,6 +102,7 @@ async function showMenu(shown: ShownRemote): Promise<void> {
     { label: 'Actions', kind: vscode.QuickPickItemKind.Separator },
     { label: '$(copy) Copy URL', run: () => copyUrl(shown) },
     { label: '$(link-external) Open in Browser', run: () => openInBrowser(shown) },
+    { label: '$(discard) Reset Default Push Remote', run: () => resetSelection(shown) },
   ];
 
   const selected = await vscode.window.showQuickPick([...remoteItems, ...actionItems], {
@@ -106,7 +122,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('gitRemote.copyUrl', () => withShownRemote(copyUrl)),
     vscode.commands.registerCommand('gitRemote.openInBrowser', () =>
       withShownRemote(openInBrowser)
-    )
+    ),
+    vscode.commands.registerCommand('gitRemote.resetRemote', () => withShownRemote(resetSelection))
   );
 
   context.subscriptions.push(
