@@ -20,6 +20,7 @@ export interface GitRepository {
 interface GitApi {
   readonly git: { readonly path: string };
   readonly repositories: GitRepository[];
+  getRepository(uri: vscode.Uri): GitRepository | null;
   readonly onDidOpenRepository: vscode.Event<GitRepository>;
   readonly onDidCloseRepository: vscode.Event<GitRepository>;
 }
@@ -39,13 +40,14 @@ export interface RemoteInfo {
 
 export class RemoteManager implements vscode.Disposable {
   private gitApi: GitApi | undefined;
+  private activeRoot: string | undefined;
   private disposables: vscode.Disposable[] = [];
   /** Keyed by root URI, because the git API returns a new repository object at every access. */
   private readonly repositoryWatchers = new Map<string, vscode.Disposable>();
   private readonly onDidChangeRemotesEmitter = new vscode.EventEmitter<void>();
   readonly onDidChangeRemotes = this.onDidChangeRemotesEmitter.event;
   private readonly onDidChangeRepositoriesEmitter = new vscode.EventEmitter<void>();
-  /** Fires after a repository opens or closes, because repositories[0] can then be another one. */
+  /** Fires when getRepository() can return another repository than before. */
   readonly onDidChangeRepositories = this.onDidChangeRepositoriesEmitter.event;
 
   async initialize(): Promise<void> {
@@ -80,10 +82,19 @@ export class RemoteManager implements vscode.Disposable {
     this.gitApi = gitApi;
 
     gitApi.repositories.forEach((repo) => this.watchRepository(repo));
+    this.followActiveEditor(gitApi);
 
     this.disposables.push(
+      vscode.window.onDidChangeActiveTextEditor(() => {
+        const shownRoot = this.getRepository()?.rootUri.toString();
+        this.followActiveEditor(gitApi);
+        if (this.getRepository()?.rootUri.toString() !== shownRoot) {
+          this.onDidChangeRepositoriesEmitter.fire();
+        }
+      }),
       gitApi.onDidOpenRepository((repo) => {
         this.watchRepository(repo);
+        this.followActiveEditor(gitApi);
         this.onDidChangeRepositoriesEmitter.fire();
       }),
       gitApi.onDidCloseRepository((repo) => {
@@ -91,6 +102,15 @@ export class RemoteManager implements vscode.Disposable {
         this.onDidChangeRepositoriesEmitter.fire();
       })
     );
+  }
+
+  /** An editor outside every repository, such as a settings tab, keeps the last repository. */
+  private followActiveEditor(gitApi: GitApi): void {
+    const editor = vscode.window.activeTextEditor;
+    const repo = editor && gitApi.getRepository(editor.document.uri);
+    if (repo) {
+      this.activeRoot = repo.rootUri.toString();
+    }
   }
 
   private watchRepository(repo: GitRepository): void {
@@ -108,9 +128,12 @@ export class RemoteManager implements vscode.Disposable {
     this.repositoryWatchers.delete(key);
   }
 
-  /** The repository that the status bar shows. */
+  /** The repository that the status bar shows: the one of the last active file, else the first. */
   getRepository(): GitRepository | undefined {
-    return this.gitApi?.repositories[0];
+    const repositories = this.gitApi?.repositories ?? [];
+    return (
+      repositories.find((repo) => repo.rootUri.toString() === this.activeRoot) ?? repositories[0]
+    );
   }
 
   async setPushDefault(repo: GitRepository, remoteName: string): Promise<void> {
