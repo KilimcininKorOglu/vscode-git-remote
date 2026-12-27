@@ -1,26 +1,45 @@
 import * as vscode from 'vscode';
-import { RemoteManager } from './remoteManager';
+import { GitRepository, RemoteManager } from './remoteManager';
 import { StatusBarManager } from './statusBar';
 
 let remoteManager: RemoteManager;
 let statusBarManager: StatusBarManager;
 let selectedRemoteName: string | undefined;
+let latestRestore = 0;
 
 function refreshStatusBar(): void {
-  const remotes = remoteManager.getRemotes();
-  statusBarManager.update(remotes, selectedRemoteName);
+  const repo = remoteManager.getRepository();
+  statusBarManager.update(repo ? remoteManager.getRemotes(repo) : [], selectedRemoteName);
 }
 
 /** Loads the saved selection of the current repository and shows it. */
 async function restoreSelection(): Promise<void> {
-  selectedRemoteName = await remoteManager.getPushDefault();
-  refreshStatusBar();
+  const restore = ++latestRestore;
+  const repo = remoteManager.getRepository();
+  const savedName = repo && (await remoteManager.getPushDefault(repo));
+
+  // A newer restore can belong to another repository, so its result wins.
+  if (restore === latestRestore) {
+    selectedRemoteName = savedName;
+    refreshStatusBar();
+  }
+}
+
+async function saveSelection(repo: GitRepository, remoteName: string): Promise<void> {
+  try {
+    await remoteManager.setPushDefault(repo, remoteName);
+    vscode.window.showInformationMessage(`Default push remote set to '${remoteName}'.`);
+  } catch {
+    vscode.window.showErrorMessage('Failed to set default push remote.');
+  }
+  await restoreSelection();
 }
 
 async function selectRemote(): Promise<void> {
-  const remotes = remoteManager.getRemotes();
+  const repo = remoteManager.getRepository();
+  const remotes = repo ? remoteManager.getRemotes(repo) : [];
 
-  if (remotes.length === 0) {
+  if (!repo || remotes.length === 0) {
     vscode.window.showWarningMessage('No git remotes found.');
     return;
   }
@@ -36,16 +55,7 @@ async function selectRemote(): Promise<void> {
   });
 
   if (selected) {
-    selectedRemoteName = selected.remoteName;
-    try {
-      await remoteManager.setPushDefault(selected.remoteName);
-      vscode.window.showInformationMessage(
-        `Default push remote set to '${selected.remoteName}'.`
-      );
-    } catch {
-      vscode.window.showErrorMessage('Failed to set default push remote.');
-    }
-    refreshStatusBar();
+    await saveSelection(repo, selected.remoteName);
   }
 }
 

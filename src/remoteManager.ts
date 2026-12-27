@@ -6,7 +6,7 @@ interface GitRemoteSource {
   readonly pushUrl?: string;
 }
 
-interface GitRepository {
+export interface GitRepository {
   readonly rootUri: vscode.Uri;
   readonly state: {
     readonly remotes: GitRemoteSource[];
@@ -80,28 +80,21 @@ export class RemoteManager implements vscode.Disposable {
     this.repositoryWatchers.delete(key);
   }
 
-  async setPushDefault(remoteName: string): Promise<void> {
-    const repo = this.gitApi?.repositories[0];
-    if (repo) {
-      await repo.setConfig('remote.pushDefault', remoteName);
-    }
+  /** The repository that the status bar shows. */
+  getRepository(): GitRepository | undefined {
+    return this.gitApi?.repositories[0];
   }
 
-  async getPushDefault(): Promise<string | undefined> {
-    const repo = this.gitApi?.repositories[0];
-    if (repo) {
-      const value = await repo.getConfig('remote.pushDefault');
-      return value || undefined;
-    }
-    return undefined;
+  async setPushDefault(repo: GitRepository, remoteName: string): Promise<void> {
+    await repo.setConfig('remote.pushDefault', remoteName);
   }
 
-  getRemotes(): RemoteInfo[] {
-    if (!this.gitApi || this.gitApi.repositories.length === 0) {
-      return [];
-    }
+  async getPushDefault(repo: GitRepository): Promise<string | undefined> {
+    const value = await repo.getConfig('remote.pushDefault');
+    return value || undefined;
+  }
 
-    const repo = this.gitApi.repositories[0];
+  getRemotes(repo: GitRepository): RemoteInfo[] {
     return repo.state.remotes
       .filter((remote) => remote.fetchUrl || remote.pushUrl)
       .map((remote) => ({
