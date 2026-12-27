@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { findShownRemote, GitRepository, RemoteManager } from './remoteManager';
+import { findShownRemote, GitRepository, RemoteInfo, RemoteManager } from './remoteManager';
 import { StatusBarManager } from './statusBar';
 
 let remoteManager: RemoteManager;
@@ -39,29 +39,49 @@ async function saveSelection(repo: GitRepository, remoteName: string): Promise<v
   await restoreSelection();
 }
 
-async function selectRemote(): Promise<void> {
+interface ShownRemote {
+  readonly repo: GitRepository;
+  readonly remotes: RemoteInfo[];
+  readonly remote: RemoteInfo;
+}
+
+/** Runs the action on what the status bar shows, or warns when there is no remote. */
+async function withShownRemote(action: (shown: ShownRemote) => Promise<void>): Promise<void> {
   const repo = remoteManager.getRepository();
   const remotes = repo ? remoteManager.getRemotes(repo) : [];
+  const remote = findShownRemote(remotes, selectedRemoteName);
 
-  if (!repo || remotes.length === 0) {
+  if (repo && remote) {
+    await action({ repo, remotes, remote });
+  } else {
     vscode.window.showWarningMessage('No git remotes found.');
-    return;
   }
+}
 
-  const shownRemote = findShownRemote(remotes, selectedRemoteName);
-  const items = remotes.map((remote) => ({
-    label: remote === shownRemote ? `$(check) ${remote.name}` : remote.name,
+async function copyUrl({ remote }: ShownRemote): Promise<void> {
+  await vscode.env.clipboard.writeText(remote.url);
+  vscode.window.showInformationMessage(`Copied ${remote.url}`);
+}
+
+interface MenuItem extends vscode.QuickPickItem {
+  readonly run?: () => Promise<void>;
+}
+
+async function showMenu(shown: ShownRemote): Promise<void> {
+  const remoteItems: MenuItem[] = shown.remotes.map((remote) => ({
+    label: remote === shown.remote ? `$(check) ${remote.name}` : remote.name,
     description: remote.url,
-    remoteName: remote.name,
+    run: () => saveSelection(shown.repo, remote.name),
   }));
+  const actionItems: MenuItem[] = [
+    { label: 'Actions', kind: vscode.QuickPickItemKind.Separator },
+    { label: '$(copy) Copy URL', run: () => copyUrl(shown) },
+  ];
 
-  const selected = await vscode.window.showQuickPick(items, {
-    placeHolder: 'Select a remote to display in the status bar',
+  const selected = await vscode.window.showQuickPick([...remoteItems, ...actionItems], {
+    placeHolder: 'Select the default push remote or an action',
   });
-
-  if (selected) {
-    await saveSelection(repo, selected.remoteName);
-  }
+  await selected?.run?.();
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -71,7 +91,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(remoteManager, statusBarManager);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('gitRemote.selectRemote', selectRemote)
+    vscode.commands.registerCommand('gitRemote.selectRemote', () => withShownRemote(showMenu)),
+    vscode.commands.registerCommand('gitRemote.copyUrl', () => withShownRemote(copyUrl))
   );
 
   context.subscriptions.push(

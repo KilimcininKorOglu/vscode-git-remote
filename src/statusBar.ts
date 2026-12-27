@@ -32,12 +32,8 @@ export class StatusBarManager implements vscode.Disposable {
       this.statusBarItem.tooltip += `\nPush: ${remote.pushUrl}`;
     }
 
-    if (remotes.length > 1) {
-      this.statusBarItem.command = 'gitRemote.selectRemote';
-      this.statusBarItem.tooltip += '\n\nClick to select a different remote';
-    } else {
-      this.statusBarItem.command = undefined;
-    }
+    this.statusBarItem.tooltip += '\n\nClick to select a remote or an action';
+    this.statusBarItem.command = 'gitRemote.selectRemote';
   }
 
   dispose(): void {

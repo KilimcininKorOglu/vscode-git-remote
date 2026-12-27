@@ -26,6 +26,10 @@
       {
         "command": "gitRemote.selectRemote",
         "title": "Git Remote: Select Remote"
+      },
+      {
+        "command": "gitRemote.copyUrl",
+        "title": "Git Remote: Copy URL"
       }
     ]
   },
