@@ -40,6 +40,14 @@ export interface RemoteInfo {
   readonly pushUrl: string;
 }
 
+/** The remote that the status bar shows: the selected one, else the first. */
+export function findShownRemote(
+  remotes: RemoteInfo[],
+  selectedRemoteName: string | undefined
+): RemoteInfo | undefined {
+  return remotes.find((remote) => remote.name === selectedRemoteName) ?? remotes[0];
+}
+
 export class RemoteManager implements vscode.Disposable {
   private gitApi: GitApi | undefined;
   private activeRoot: string | undefined;

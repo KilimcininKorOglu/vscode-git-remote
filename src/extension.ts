@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { GitRepository, RemoteManager } from './remoteManager';
+import { findShownRemote, GitRepository, RemoteManager } from './remoteManager';
 import { StatusBarManager } from './statusBar';
 
 let remoteManager: RemoteManager;
@@ -48,8 +48,9 @@ async function selectRemote(): Promise<void> {
     return;
   }
 
+  const shownRemote = findShownRemote(remotes, selectedRemoteName);
   const items = remotes.map((remote) => ({
-    label: remote.name,
+    label: remote === shownRemote ? `$(check) ${remote.name}` : remote.name,
     description: remote.url,
     remoteName: remote.name,
   }));

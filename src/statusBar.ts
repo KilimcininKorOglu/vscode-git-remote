@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { RemoteInfo } from './remoteManager';
+import { findShownRemote, RemoteInfo } from './remoteManager';
 
 export class StatusBarManager implements vscode.Disposable {
   private readonly statusBarItem: vscode.StatusBarItem;
@@ -18,18 +18,13 @@ export class StatusBarManager implements vscode.Disposable {
   update(remotes: RemoteInfo[], selectedRemoteName: string | undefined): void {
     this.statusBarItem.show();
 
-    if (remotes.length === 0) {
+    const remote = findShownRemote(remotes, selectedRemoteName);
+    if (!remote) {
       this.statusBarItem.text = '$(warning) No Remote';
       this.statusBarItem.tooltip = 'No git remote configured';
       this.statusBarItem.command = undefined;
       return;
     }
-
-    const activeRemote = selectedRemoteName
-      ? remotes.find((r) => r.name === selectedRemoteName)
-      : remotes[0];
-
-    const remote = activeRemote || remotes[0];
 
     this.statusBarItem.text = `$(globe) ${remote.url}`;
     this.statusBarItem.tooltip = `Remote: ${remote.name}\n${remote.url}`;
